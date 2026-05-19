@@ -10,13 +10,15 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Admin',
-            'email' => 'admin@tokobaju.com',
-            'password' => Hash::make('password'),
-            'phone' => '081234567890',
-            'address' => 'Jakarta',
-            'role' => 'admin',
+       use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+User::create([
+    'name' => 'Admin',
+    'email' => 'admin@gmail.com',
+    'password' => Hash::make('12345678'),
+    'role' => 'admin'
         ]);
+        
     }
 }

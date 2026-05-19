@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductOption;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -13,12 +14,10 @@ class ProductController extends Controller
     {
         $query = Product::with('category', 'options');
 
-        // Filter by category
         if ($request->has('category') && $request->category != '') {
             $query->where('category_id', $request->category);
         }
 
-        // Search
         if ($request->has('search') && $request->search != '') {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
@@ -33,7 +32,6 @@ class ProductController extends Controller
     {
         $product->load('category', 'options');
         
-        // Group variants by color
         $colors = $product->options->unique('color')->pluck('color');
         $sizes = $product->options->unique('size')->pluck('size');
 
@@ -51,5 +49,42 @@ class ProductController extends Controller
             'stock' => $option ? $option->stock : 0,
             'option_id' => $option ? $option->id : null
         ]);
+    }
+
+    // ✅ PINDAHKAN KE SINI
+    public function update(Request $request, Product $product)
+    {
+        $request->validate([
+            'name' => 'required',
+            'price' => 'required|numeric',
+            'category_id' => 'required'
+        ]);
+
+        $product->update([
+            'name' => $request->name,
+            'price' => $request->price,
+            'category_id' => $request->category_id,
+            'description' => $request->description
+        ]);
+
+        // hapus variant lama
+        $product->options()->delete();
+
+        // simpan variant baru
+        if ($request->variants) {
+            foreach ($request->variants as $variant) {
+                if (!empty($variant['color']) && !empty($variant['size'])) {
+                    ProductOption::create([
+                        'product_id' => $product->id,
+                        'color' => $variant['color'],
+                        'size' => $variant['size'],
+                        'stock' => $variant['stock'] ?? 0,
+                    ]);
+                }
+            }
+        }
+
+        return redirect()->route('admin.products.index')
+            ->with('success', 'Product updated successfully');
     }
 }

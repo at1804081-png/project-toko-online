@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
 {
-    Schema::create('product_options', function (Blueprint $table) {
-        $table->id();
-        $table->foreignId('product_id')->constrained()->onDelete('cascade');
-        $table->string('size', 10); // S, M, L, XL
-        $table->string('color', 50); // Merah, Biru, Navy
-        $table->integer('stock')->default(0);
-        $table->timestamps();
-    });
+   Schema::create('product_options', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+    $table->string('color');
+    $table->string('size');
+    $table->integer('stock')->default(0);
+    $table->timestamps();
+});
 }
 
 

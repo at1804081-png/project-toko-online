@@ -48,6 +48,26 @@
             @enderror
         </div>
 
+        <hr>
+<h5>Product Variants</h5>
+
+@for($i = 0; $i < 5; $i++)
+<div class="row mb-2">
+    <div class="col-md-4">
+        <input type="text" name="variants[{{ $i }}][color]" class="form-control" placeholder="Color">
+    </div>
+
+    <div class="col-md-4">
+        <input type="text" name="variants[{{ $i }}][size]" class="form-control" placeholder="Size">
+    </div>
+
+    <div class="col-md-4">
+        <input type="number" name="variants[{{ $i }}][stock]" class="form-control" placeholder="Stock">
+    </div>
+</div>
+@endfor
+
+
         <div class="mb-3">
             <label for="image" class="form-label">Product Image</label>
             @if($product->image)

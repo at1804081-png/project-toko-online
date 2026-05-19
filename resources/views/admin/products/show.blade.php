@@ -53,7 +53,32 @@
                                         </div>
                                     @endif
                                 </div>
+    <form method="POST" action="{{ route('customer.cart.add') }}">
+    @csrf
 
+    <!-- COLOR -->
+    <select id="color" class="form-control mb-2">
+        <option value="">Pilih Color</option>
+        @foreach($product->options->pluck('color')->unique() as $color)
+            <option value="{{ $color }}">{{ $color }}</option>
+        @endforeach
+    </select>
+
+    <!-- SIZE -->
+    <select name="product_option_id" id="size" class="form-control mb-2">
+        <option value="">Pilih Size</option>
+        @foreach($product->options as $option)
+            <option value="{{ $option->id }}" data-color="{{ $option->color }}">
+                {{ $option->size }} (Stock: {{ $option->stock }})
+            </option>
+        @endforeach
+    </select>
+
+    <!-- QTY -->
+    <input type="number" name="quantity" value="1" min="1" class="form-control mb-2">
+
+    <button class="btn btn-primary w-100">Add to Cart</button>
+</form>
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('admin.products.index') }}" class="rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">Back to Products</a>
                                     <a href="{{ route('admin.products.edit', $product) }}" class="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">Edit Product</a>

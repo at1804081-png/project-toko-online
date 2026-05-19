@@ -13,6 +13,22 @@
                 </div>
             @endif
 
+            @if(session('error'))
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+                    <ul class="list-disc pl-5">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="bg-white rounded-lg shadow overflow-hidden">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8 p-8">
                     <!-- Product Image -->
@@ -36,6 +52,8 @@
                             Rp {{ number_format($product->price, 0, ',', '.') }}
                         </p>
 
+                        
+
                         @if($product->description)
                             <div class="mb-6">
                                 <h3 class="font-semibold mb-2">Description:</h3>
@@ -43,11 +61,16 @@
                             </div>
                         @endif
 
+
+                            
+
                         @auth
                             <!-- Add to Cart Form -->
                             <form method="POST" action="{{ route('customer.cart.add') }}" >
                                 @csrf
                                 <input type="hidden" name="product_option_id" id="product_option_id">
+                                <input type="hidden" name="selected_color" id="selected_color">
+                                <input type="hidden" name="selected_size" id="selected_size">
 
                                 <div class="mb-4">
                                     <label class="block font-semibold mb-2">Color:</label>
@@ -105,36 +128,59 @@
 
     @auth
     <script>
-        let selectedColor = null;
-        let selectedSize = null;
-        let currentStock = 0;
+        window.addEventListener('DOMContentLoaded', function() {
+            let selectedColor = null;
+            let selectedSize = null;
+            let currentStock = 0;
+            const stockDisplay = document.getElementById('stock-display');
+            const productOptionInput = document.getElementById('product_option_id');
+            const selectedColorInput = document.getElementById('selected_color');
+            const selectedSizeInput = document.getElementById('selected_size');
+            const quantityInput = document.getElementById('quantity');
+            const addToCartBtn = document.getElementById('addToCartBtn');
 
-        // Color selection
-        document.querySelectorAll('.color-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                document.querySelectorAll('.color-btn').forEach(b => {
-                    b.classList.remove('bg-blue-500', 'text-white');
+            function resetSelection() {
+                productOptionInput.value = '';
+                selectedColorInput.value = '';
+                selectedSizeInput.value = '';
+                addToCartBtn.disabled = true;
+                quantityInput.removeAttribute('max');
+                quantityInput.disabled = true;
+            }
+
+            function updateSelection(buttons, value) {
+                buttons.forEach(b => b.classList.remove('bg-blue-500', 'text-white'));
+                value.classList.add('bg-blue-500', 'text-white');
+            }
+
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    updateSelection(document.querySelectorAll('.color-btn'), this);
+                    selectedColor = this.dataset.color;
+                    selectedColorInput.value = selectedColor;
+                    checkStock();
                 });
-                this.classList.add('bg-blue-500', 'text-white');
-                selectedColor = this.dataset.color;
-                checkStock();
             });
-        });
 
-        // Size selection
-        document.querySelectorAll('.size-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                document.querySelectorAll('.size-btn').forEach(b => {
-                    b.classList.remove('bg-blue-500', 'text-white');
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    updateSelection(document.querySelectorAll('.size-btn'), this);
+                    selectedSize = this.dataset.size;
+                    selectedSizeInput.value = selectedSize;
+                    checkStock();
                 });
-                this.classList.add('bg-blue-500', 'text-white');
-                selectedSize = this.dataset.size;
-                checkStock();
             });
-        });
 
-        function checkStock() {
-            if (selectedColor && selectedSize) {
+            function checkStock() {
+                if (!selectedColor || !selectedSize) {
+                    stockDisplay.textContent = 'Select color & size';
+                    resetSelection();
+                    return;
+                }
+
+                stockDisplay.textContent = 'Checking stock...';
+                addToCartBtn.disabled = true;
+
                 fetch('{{ route('shop.stock', $product) }}?size=' + encodeURIComponent(selectedSize) + '&color=' + encodeURIComponent(selectedColor))
                     .then(res => {
                         if (!res.ok) {
@@ -143,20 +189,29 @@
                         return res.json();
                     })
                     .then(data => {
-                        currentStock = data.stock;
-                        document.getElementById('stock-display').textContent = data.stock > 0 ? data.stock + ' available' : 'Out of stock';
-                        document.getElementById('product_option_id').value = data.option_id;
-                        document.getElementById('quantity').max = data.stock;
-                        
-                        const btn = document.getElementById('addToCartBtn');
-                        btn.disabled = !(data.stock > 0 && data.option_id);
+                        currentStock = Number(data.stock || 0);
+                        productOptionInput.value = data.option_id || '';
+                        quantityInput.max = currentStock;
+                        quantityInput.value = Math.min(Math.max(Number(quantityInput.value), 1), currentStock || 1);
+
+                        if (currentStock > 0 && data.option_id) {
+                            stockDisplay.textContent = currentStock + ' available';
+                            addToCartBtn.disabled = false;
+                            quantityInput.disabled = false;
+                        } else {
+                            stockDisplay.textContent = 'Out of stock';
+                            resetSelection();
+                        }
                     })
                     .catch(() => {
-                        document.getElementById('stock-display').textContent = 'Unable to load stock';
-                        document.getElementById('addToCartBtn').disabled = true;
+                        stockDisplay.textContent = 'Unable to load stock';
+                        resetSelection();
                     });
             }
-        }
+
+            resetSelection();
+        });
     </script>
     @endauth
 </x-app-layout>
+s

@@ -18,25 +18,20 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', function () {
     return view('welcome');
-}); 
+});
 
 Route::get('/shop', [CustomerProductController::class, 'index'])
     ->name('shop.index');
 
-/**
- * ⚠️ IMPORTANT:
- * Route yang lebih spesifik HARUS di atas
- */
 Route::get('/shop/{product:slug}/stock', [CustomerProductController::class, 'getStock'])
     ->name('shop.stock');
 
 Route::get('/shop/{product:slug}', [CustomerProductController::class, 'show'])
     ->name('shop.show');
 
-
 /*
 |--------------------------------------------------------------------------
-| 2. AUTH ROUTES (USER LOGIN)
+| 2. AUTH ROUTES
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -53,52 +48,46 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
-
-        Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
-
-    Route::post('/cart/add', [CartController::class, 'add'])
-        ->name('cart.add');
-
 });
 
-    /*
-    |--------------------------------------------------------------------------
-    | CUSTOMER ROUTES
-    |--------------------------------------------------------------------------
-    */
-   Route::prefix('customer')->name('customer.')->group(function () {
+/*
+|--------------------------------------------------------------------------
+| 3. CUSTOMER ROUTES
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
 
     // Cart
     Route::get('/cart', [CartController::class, 'index'])
         ->name('cart.index');
+
+    Route::post('/cart/add', [CartController::class, 'add'])
+        ->name('cart.add');
 
     Route::patch('/cart/{cartItem}', [CartController::class, 'update'])
         ->name('cart.update');
 
     Route::delete('/cart/{cartItem}', [CartController::class, 'remove'])
         ->name('cart.remove');
-   
 
-        // Checkout
-        Route::get('/checkout', [CheckoutController::class, 'index'])
-            ->name('checkout.index');
+    // Checkout
+    Route::get('/checkout', [CheckoutController::class, 'index'])
+        ->name('checkout.index');
 
-        Route::post('/checkout', [CheckoutController::class, 'process'])
-            ->name('checkout.process');
+    Route::post('/checkout', [CheckoutController::class, 'process'])
+        ->name('checkout.process');
 
-        // Orders
-        Route::get('/orders', [CustomerOrderController::class, 'index'])
-            ->name('orders.index');
+    // Orders
+    Route::get('/orders', [CustomerOrderController::class, 'index'])
+        ->name('orders.index');
 
-        Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])
-            ->name('orders.show');
-    });
+    Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])
+        ->name('orders.show');
 });
-
 
 /*
 |--------------------------------------------------------------------------
-| 3. ADMIN ROUTES
+| 4. ADMIN ROUTES
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'admin'])
@@ -109,14 +98,12 @@ Route::middleware(['auth', 'admin'])
         Route::resource('categories', CategoryController::class);
         Route::resource('products', AdminProductController::class);
 
-        // Product Options
         Route::post('/products/{product}/options', [ProductOptionController::class, 'store'])
             ->name('products.options.store');
 
         Route::delete('/products/{product}/options/{option}', [ProductOptionController::class, 'destroy'])
             ->name('products.options.destroy');
 
-        // Orders
         Route::get('/orders', [AdminOrderController::class, 'index'])
             ->name('orders.index');
 
@@ -126,5 +113,19 @@ Route::middleware(['auth', 'admin'])
         Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])
             ->name('orders.updateStatus');
     });
+
+/*
+|--------------------------------------------------------------------------
+| 5. DEBUG (HAPUS SETELAH SELESAI DEBUG)
+|--------------------------------------------------------------------------
+*/
+Route::get('/debug-cart', function () {
+    $user = auth()->user();
+    dd([
+        'user_id'    => $user->id,
+        'cart'       => $user->cart,
+        'cart_items' => $user->cart ? $user->cart->items : 'NO CART',
+    ]);
+})->middleware('auth');
 
 require __DIR__ . '/auth.php';
